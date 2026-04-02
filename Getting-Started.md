@@ -1,0 +1,146 @@
+# Getting Started
+
+This guide walks you through installing Job Matcher, configuring it for the first time, and running your first ingest.
+
+---
+
+## Prerequisites
+
+- **Python 3.11 or newer**
+- **[uv](https://github.com/astral-sh/uv)** — fast Python package manager (recommended). Install with: `pip install uv`
+- **At least one LLM provider API key** — Anthropic, OpenAI, or Google Gemini. See [[LLM Provider Setup]] for how to get one.
+- **Adzuna API credentials** (optional) — only needed if you want to use the Adzuna job source.
+
+---
+
+## 1. Clone the Repository
+
+```powershell
+git clone https://github.com/cbeaulieu-gt/job-matcher.git
+cd job-matcher
+```
+
+---
+
+## 2. Create a Virtual Environment
+
+```powershell
+uv venv
+.venv\Scripts\Activate.ps1
+```
+
+---
+
+## 3. Install Dependencies
+
+```powershell
+uv pip install -r requirements.txt
+```
+
+---
+
+## 4. Copy the Config Files
+
+Three config files need to be created from their examples. These files are gitignored and contain your personal settings and credentials — they are never committed to source control.
+
+```powershell
+Copy-Item config\config.example.json config\config.json
+Copy-Item config\providers.example.json config\providers.json
+Copy-Item config\profile.example.json config\profile.json
+```
+
+---
+
+## 5. Start the Web UI
+
+```powershell
+python app.py
+```
+
+Then open **http://localhost:5000/settings** in your browser. The Settings page is where you configure everything — no manual JSON editing required for most setup.
+
+---
+
+## 6. Configure Your LLM Provider
+
+Go to **Settings → LLM Providers** and enter your API key and model for at least one provider. See [[LLM Provider Setup]] for guidance on which provider to choose and where to get a key.
+
+Click **Save**, then click **Validate Keys** to confirm the key works.
+
+---
+
+## 7. Enable Job Sources
+
+Go to **Settings → Job Sources**. Several sources (Arbeitnow, Himalayas, RemoteOK, Remotive, The Muse) require no credentials and can be enabled immediately with the toggle.
+
+Sources that require credentials (Adzuna, Jooble, USAJobs) show a credential form — fill in the API key and click **Save** before enabling the toggle.
+
+See [[Job Sources]] for a full breakdown of what each source returns and when to enable it.
+
+---
+
+## 8. Edit Your Profile
+
+Open `config/profile.json` in a text editor and fill in your actual skills, preferences, and seniority. This file is injected directly into the LLM scoring prompt — the more accurate it is, the more useful your scores will be.
+
+See [[Configuring Your Profile]] for a detailed guide.
+
+---
+
+## 9. Run Your First Ingest
+
+```powershell
+python ingest.py
+```
+
+The pipeline runs in five stages:
+
+1. **Fetch** — pulls listings from all enabled sources
+2. **Pre-filter** — drops listings that fail title, salary, or contract type checks
+3. **Dedup** — skips listings already in the database
+4. **Scrape** — fetches the full job description from the listing URL
+5. **Score** — sends each description + your profile to the LLM and stores the structured result
+
+A summary line is printed at the end:
+
+```
+Run complete: 120 fetched | 74 pre-filtered | 12 dupes skipped | 34 scored (0 failed) | ~42,000 tok | ~$0.0034
+```
+
+---
+
+## 10. Review Your Feed
+
+Open **http://localhost:5000** to see your scored listings, sorted by score. Use the filters at the top to narrow by score range, remote-only, or job title.
+
+---
+
+## Running Ingest on a Schedule (Windows)
+
+To automate daily ingestion via Task Scheduler:
+
+```powershell
+$action = New-ScheduledTaskAction `
+    -Execute "C:\path\to\job-matcher\.venv\Scripts\python.exe" `
+    -Argument "ingest.py --hours 25" `
+    -WorkingDirectory "C:\path\to\job-matcher"
+
+$trigger = New-ScheduledTaskTrigger -Daily -At 7am
+
+Register-ScheduledTask -TaskName "JobMatcherIngest" `
+    -Action $action -Trigger $trigger -RunLevel Highest -Force
+```
+
+The `--hours 25` flag tells the client-side date filter to discard listings older than 25 hours, so each daily run only processes genuinely new listings.
+
+For a fully automated Windows service deployment, see the scripts in `scripts/` — run `scripts/setup.ps1` as Administrator for a one-step setup.
+
+---
+
+## Next Steps
+
+- [[Configuring Your Profile]] — get better scores by tuning your skills profile
+- [[Tuning Your Search]] — reduce noise and increase result volume
+- [[LLM Provider Setup]] — compare providers and manage costs
+- [[Understanding Scores]] — learn how to interpret the scored results
+- [[Troubleshooting]] — if something goes wrong

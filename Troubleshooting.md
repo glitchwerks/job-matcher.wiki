@@ -1,0 +1,165 @@
+# Troubleshooting
+
+This page covers common problems and how to fix them. If your issue isn't listed here, check the ingest log output first — most failures are logged with a reason code.
+
+---
+
+## Ingest Issues
+
+### No listings appear after running ingest
+
+Work through these checks:
+
+1. **At least one job source is enabled** — go to **Settings → Job Sources** and confirm the toggle is on for at least one source.
+2. **LLM provider key is valid** — go to **Settings → LLM Providers** and click **Validate Keys**. A red badge means the key failed.
+3. **Score threshold isn't too high** — open `config/config.json` and check `scoring.threshold`. If it's `9.0`, almost nothing will appear. The default is `7.0`.
+4. **Pre-filter isn't too strict** — check `prefilter.title_include` in `config/config.json`. If the list is very narrow, listings get dropped before scoring. Try adding more terms.
+5. **Check the ingest log** — run `python ingest.py` in a terminal and read the output. A summary line like `120 fetched | 115 pre-filtered | 5 scored` means the pre-filter is too aggressive.
+
+---
+
+### "All listings are filtered" in the ingest summary
+
+Your `title_include` list is excluding too much. Common culprits:
+
+- `"engineer"` is missing and listings use `"developer"` or `"programmer"`
+- `title_exclude` has broad patterns like `"lead"` that match unexpected titles
+
+See [[Tuning Your Search]] for guidance on broadening your filters.
+
+---
+
+### Ingest runs but score fails for most listings
+
+```
+SCORE FAILED — listing skipped
+```
+
+This usually means:
+- The LLM key is invalid or has no remaining credits
+- The LLM provider is unreachable (network issue)
+- The listing description was too short for the model to return a valid JSON response
+
+Run `python ingest.py` in the terminal and look for provider error messages. Failed listings are stored with `seen=0` and retried on the next run.
+
+---
+
+### Scrape fallback warning
+
+```
+SCRAPE FALLBACK — scoring on snippet only
+```
+
+The full job description couldn't be fetched from the listing URL. The score is based on the 200–300 character snippet from the source API, which is less accurate.
+
+This is normal for listings with broken links or sites that block scrapers. The listing is still scored and shown in the feed, but treat the score as approximate.
+
+---
+
+### Duplicate listings keep appearing
+
+The dedup check is based on the listing's internal source ID. If the same job is posted on multiple boards, it will appear once per source. This is expected — each occurrence may have slightly different content.
+
+If you're seeing the exact same listing appear twice, check if you have the same source enabled twice under different configurations. That shouldn't be possible via the UI, but verify in `config/providers.json`.
+
+---
+
+## Web UI Issues
+
+### "403 Forbidden" when saving settings from another device on the network
+
+Job Matcher uses an Origin-based CSRF guard. Requests that arrive from a hostname other than `localhost` or `127.0.0.1` are rejected by default.
+
+To access the UI from another device (e.g. your phone on the same Wi-Fi), you need to add your machine's IP to the allowed origins. Edit `config/config.json` and add:
+
+```json
+"server": {
+  "allowed_origins": ["http://192.168.1.x:5000"]
+}
+```
+
+Replace `192.168.1.x` with your machine's actual local IP address.
+
+---
+
+### The feed is empty but the database has listings
+
+Check the score threshold. Open **Settings → General** (or `config/config.json`) and look at `scoring.threshold`. Listings scored below this value are hidden from the feed, not deleted.
+
+Lower the threshold temporarily to `5.0` to see all stored listings.
+
+---
+
+### Changes to profile.json don't seem to affect scores
+
+Previously scored listings are **not** automatically re-scored when you edit `profile.json`. Run:
+
+```powershell
+python ingest.py --rescore
+```
+
+This re-evaluates every listing in the database against your updated profile.
+
+---
+
+### The Settings page shows a blank API key after saving
+
+This is expected for password fields — the value is stored, but it's never echoed back to the browser for security. If you click **Validate Keys** and see a green badge, the key is present and working.
+
+---
+
+### The web UI isn't loading
+
+1. Confirm `app.py` is running — open a terminal and run `python app.py`
+2. Check the port — the default is `http://localhost:5000`
+3. If you're using the Windows service deployment, check the NSSM service status:
+   ```powershell
+   scripts\status.ps1
+   ```
+
+---
+
+## Provider / Key Issues
+
+### "Invalid API key" on Validate Keys
+
+- Double-check the key was copied completely — some dashboards truncate long keys in the UI
+- Confirm the key hasn't been rotated or deleted in the provider's dashboard
+- For Anthropic: confirm you've added billing credits — keys without credits return 401
+
+### "Unknown model" on Validate Keys
+
+The model ID you entered doesn't exist or has been deprecated. Go to **Settings → LLM Providers** and select from the autocomplete list, or check the provider's documentation for the current model IDs.
+
+For Anthropic, current valid IDs include:
+- `claude-haiku-4-5-20251001`
+- `claude-sonnet-4-5`
+- `claude-sonnet-4-6`
+- `claude-opus-4-6`
+
+See [[LLM Provider Setup]] for the full current list.
+
+---
+
+## Scheduled Ingest Issues (Windows Task Scheduler)
+
+### The Task Scheduler job runs but nothing is fetched
+
+Common causes:
+- The task's working directory is wrong — it must point to the `job-matcher` folder
+- The Python path in the task action points to a different virtual environment
+- Environment variables (`ANTHROPIC_API_KEY`, etc.) aren't available to the scheduled task
+
+To verify, run the task manually from Task Scheduler and check the last run result code. A code of `0x1` usually means the Python script exited with an error — run the same command in a terminal to see the output.
+
+See the Task Scheduler setup in [[Getting Started]] for the correct configuration.
+
+---
+
+## Getting More Help
+
+If none of the above resolves your issue:
+
+1. Run `python ingest.py` in a terminal and copy the full output
+2. Check `jobs.db` with a SQLite viewer — look at rows where `seen=0` (score failed) or `score` is null
+3. Open an issue at [github.com/cbeaulieu-gt/job-matcher/issues](https://github.com/cbeaulieu-gt/job-matcher/issues) with the ingest output and your `config/config.json` (with credentials removed)
