@@ -1,185 +1,138 @@
 # Configuring Your Profile
 
-Your profile (`config/profile.json`) is the single most important lever for getting useful results. It is injected verbatim into every LLM scoring prompt, so the accuracy and specificity of what you write directly determines the quality of the scores you receive.
+Your profile is the single most important lever for getting useful results from job_matcher. It tells the LLM who you are, what you want, and what to avoid — and is injected into every scoring prompt. The more specific and accurate it is, the better the scores.
 
 ---
 
-## Where the File Lives
+## Field Reference
 
-```
-config/profile.json
-```
+The profile is stored in `config/profile.json`. The table below covers every field.
 
-This file is gitignored and never committed. Copy it from the example if you haven't already:
+| Field | Type | What it controls |
+|---|---|---|
+| `primary_skills` | Array of strings | Skills matched against job descriptions. Format each entry as `"Skill, Xyr, active\|dormant"`. |
+| `anti_preferences` | Array of strings | Roles, environments, or conditions to avoid. The LLM flags these as concerns even if you have the skills. Write as natural-language rules, not keywords. |
+| `seniority` | String | Your target seniority level (e.g. `"Senior / Staff"`). Used to flag mismatches. |
+| `preferred_industries` | Array of strings | Industries to weight positively. Doesn't filter — provides context. Leave empty if you have no preference. |
+| `scoring_notes` | Array of strings | Free-form instructions injected verbatim into the LLM scoring prompt. Use to encode nuances the other fields can't capture (compensation floors, work model preferences, company-size signals, etc.). |
+| `location.center` | String | Geocodable origin for the geospatial filter, e.g. `"Miami, FL"`. Uses OpenStreetMap — no API key needed. |
+| `location.radius_km` | Number | Hard-filter radius in km. Listings outside this distance are dropped before LLM scoring. |
+| `location.geocode_fallback` | `"pass"` or `"discard"` | What to do when a listing's location cannot be geocoded. `"pass"` (default) lets it through; `"discard"` rejects it. |
+| `location.notes` | String | Free-text injected into the LLM scoring prompt for location guidance. Auto-generated from `center` + `radius_km` if absent. |
+
+> **Migrating from old flat fields?** The fields `location_preference`, `location_center`, `location_radius_km`, and `location_geocode_fallback` are no longer read. Update your `config/profile.json` to use the nested `location` block.
+
+---
+
+## Editing via the Profile Page (Recommended)
+
+The app has a built-in structured editor at **[http://localhost:5000/profile](http://localhost:5000/profile)** — accessible from the **profile** tab in the top navigation bar.
+
+The editor is organized into six sections:
+
+| Section | What you configure |
+|---|---|
+| **Skills & Preferences** | Primary skills (one per row, add/remove with buttons), anti-preferences, seniority, preferred industries |
+| **Location** | Center city, radius, geocode fallback (dropdown), and optional location notes |
+| **Scoring Notes** | One note per row; add/remove with buttons |
+| **Job Search** | Country code, search query, location query, distance, minimum salary, max days old |
+| **Scoring** | Score threshold — listings below this score are excluded from the feed |
+| **Pre-filter** | Title include/exclude patterns, contract time and type filters |
+
+**How to use it:**
+
+1. Navigate to [http://localhost:5000/profile](http://localhost:5000/profile).
+2. Fill in or update the fields you want to change. For list fields (skills, anti-preferences, etc.), use the **+ Add** buttons to add rows and the **−** button to remove them.
+3. Click **Save Profile** at the bottom of the page.
+4. You'll see a confirmation notice at the top of the page when the save succeeds. Any validation errors (e.g. a non-numeric radius) are shown inline — the files are not touched until validation passes.
+
+**When changes take effect:** profile and search configuration is applied on the next `ingest.py` run. The UI save does not trigger a re-ingest automatically.
+
+---
+
+## Editing `profile.json` Directly (Advanced)
+
+For users who prefer version control, scripting, or bulk edits, you can edit `config/profile.json` directly in any text editor.
+
+**First-time setup:**
 
 ```powershell
 Copy-Item config\profile.example.json config\profile.json
 ```
 
-Edit it with any text editor. Changes take effect on the next ingest run. Previously scored listings are **not** rescored automatically — run `python ingest.py --rescore` to re-evaluate existing listings against your updated profile.
+The file is gitignored and never committed. Edit it, save, and run ingest to apply changes.
 
----
+**Key things to get right:**
 
-## Fields Reference
+- The file must be valid JSON. Invalid JSON causes ingest to fail with a parse error.
+- The `location` block must be nested (see Field Reference above). The old flat `location_*` fields are ignored.
+- `scoring_notes` accepts either a string or an array of strings.
 
-### `primary_skills`
+**Example `profile.json`:**
 
-An array of strings, one per skill. Each entry should follow this format:
-
-```
-"<skill name>, <years>yr, <active|dormant>"
-```
-
-| Part | What it means |
-|---|---|
-| Skill name | The technology, language, or domain (e.g. `Python`, `Kubernetes`, `data pipelines`) |
-| Years | How long you've worked with it |
-| active / dormant | `active` = currently in use; `dormant` = used in the past but not recently |
-
-**Example:**
 ```json
-"primary_skills": [
-  "Python, 5yr, active",
-  "Go, 2yr, active",
-  "SQL, 6yr, active",
-  "Docker, 3yr, active",
-  "Kubernetes, 1yr, active",
-  "C++, 4yr, dormant"
-]
-```
-
-**Tips:**
-- Include skills you'd confidently interview on, even if dormant — the LLM will flag dormant skills as a note rather than a hard gap
-- Be specific: `"distributed systems, 3yr, active"` is more useful than `"backend, 5yr, active"`
-- You don't need an exhaustive list — focus on the skills that differentiate you
-
----
-
-### `anti_preferences`
-
-An array of strings describing roles, technologies, or conditions you want to **avoid**. The LLM will flag these as concerns in the score even if you technically have the skills.
-
-**Example:**
-```json
-"anti_preferences": [
-  "no pure frontend roles (React / Vue / Angular only — no backend component)",
-  "no QA or test engineer roles",
-  "no pure DevOps or sysadmin roles with no software development scope",
-  "no junior or associate level positions"
-]
-```
-
-**Tips:**
-- Write these as natural language rules, not keywords. The LLM reads them as instructions.
-- Be precise about what "no" means — `"no pure frontend"` is better than `"no frontend"` if you're open to full-stack roles
-
----
-
-### `seniority`
-
-A string describing your target seniority level. Used to flag mismatches between your expectations and the job's requirements.
-
-**Example:**
-```json
-"seniority": "Senior / Staff"
-```
-
-Common values: `"Mid-level"`, `"Senior"`, `"Senior / Staff"`, `"Staff / Principal"`
-
----
-
-### `preferred_industries`
-
-An array of strings describing industries or domains you find interesting. Used to note industry fit — it doesn't filter out other industries, just provides context.
-
-**Example:**
-```json
-"preferred_industries": [
-  "developer tooling and platforms",
-  "AI and ML platforms",
-  "data engineering and analytics",
-  "fintech"
-]
-```
-
-Leave this empty (`[]`) if you don't have a strong preference.
-
----
-
-### `location`
-
-A nested object that controls the geospatial pre-filter and injects a location hint into the LLM scoring prompt. All sub-fields are optional.
-
-| Sub-field | Type | Description |
-|---|---|---|
-| `center` | String | Geocodable string used as the filter origin, e.g. `"Miami, FL"`. Required for radius filtering. |
-| `radius_km` | Number | Hard-filter radius in km. Listings outside this radius are dropped before LLM scoring. |
-| `geocode_fallback` | `"pass"` or `"discard"` | What to do when a listing location cannot be geocoded. Defaults to `"pass"` (let it through). |
-| `notes` | String | Free-text injected into the LLM scoring prompt. Auto-generated from `center` + `radius_km` when absent. |
-
-**Example:**
-```json
-"location": {
-  "center": "Miami, FL",
-  "radius_km": 80,
-  "geocode_fallback": "pass",
-  "notes": "Open to remote or on-site / hybrid in South Florida"
+{
+  "primary_skills": [
+    "Python, 5yr, active",
+    "Go, 2yr, active",
+    "SQL, 6yr, active",
+    "Docker, 3yr, active",
+    "Kubernetes, 1yr, active",
+    "C++, 4yr, dormant"
+  ],
+  "anti_preferences": [
+    "no pure frontend roles (React / Vue / Angular only — no backend component)",
+    "no QA or test engineer roles",
+    "no junior or associate level positions"
+  ],
+  "seniority": "Senior / Staff",
+  "preferred_industries": [
+    "developer tooling and platforms",
+    "AI and ML platforms",
+    "data engineering and analytics",
+    "fintech"
+  ],
+  "location": {
+    "center": "Miami, FL",
+    "radius_km": 80,
+    "geocode_fallback": "pass",
+    "notes": "Open to remote or on-site / hybrid in South Florida"
+  },
+  "scoring_notes": [
+    "Senior-level roles are strongly preferred.",
+    "Mid-level roles are acceptable but must be noted in concerns."
+  ]
 }
 ```
 
-> **Migrating from the old flat fields?** The fields `location_preference`, `location_center`, `location_radius_km`, and `location_geocode_fallback` are no longer read. Update your `config/profile.json` to use the nested `location` block shown above.
-
 ---
 
-### `scoring_notes`
+## Changes Take Effect on Next Ingest
 
-An array of freeform instructions that fine-tune how the LLM weights scores. This is a powerful field — use it to encode nuances that the other fields don't capture.
+After saving — whether via the UI or by editing the file directly — changes apply on the next run of `ingest.py`:
 
-**Example:**
-```json
-"scoring_notes": [
-  "Senior-level roles are strongly preferred. If two roles are otherwise equal, a Senior role should score 1-2 points higher than a Mid-level role.",
-  "Mid-level roles are acceptable and should not be excluded, but must be noted in concerns.",
-  "A Mid-level role with excellent technical fit can still score 7-8."
-]
-```
-
-**Other things you might add:**
-- Compensation expectations: `"Roles paying under $140k USD should be noted in concerns"`
-- Work model: `"On-site roles in cities other than Miami should always appear as a concern"`
-- Company size: `"Prefer startups to large enterprises; note enterprise-only roles"`
-- Domain depth: `"Roles requiring deep ML research experience are not a good fit"`
-
----
-
-## Applying Profile Changes
-
-After editing `profile.json`, you have two options:
-
-**Apply to new listings only** (next ingest run):
 ```powershell
+# Apply to new listings only
 python ingest.py
-```
 
-**Re-score all existing listings** (retroactively apply profile changes):
-```powershell
+# Re-score all existing listings against the updated profile
 python ingest.py --rescore
 ```
 
-`--rescore` overwrites the score, matched/missing skills, concerns, and verdict for every listing in the database. Your bookmark, dismiss, and applied statuses are preserved.
+`--rescore` overwrites the score, matched/missing skills, concerns, and verdict for every listing already in the database. Your bookmark, dismiss, and applied statuses are preserved.
 
 ---
 
-## Common Problems
+## Troubleshooting
 
 **Scores are all too high (8–10 for everything)**
-Your skill list is too broad or your anti-preferences are too vague. Make `scoring_notes` more explicit about what a low or mid score looks like.
+Your skill list may be too broad or your anti-preferences too vague. Add explicit `scoring_notes` describing what a mid or low score looks like for your situation.
 
 **Scores are all too low (5 or below)**
-Your skill list may be too restrictive, or your seniority expectation is mismatched with the roles in your feed. Try loosening `anti_preferences` or lowering the seniority target.
+Your skill list may be too narrow, or your seniority target doesn't match the roles in your feed. Try relaxing `anti_preferences` or adjusting the seniority field.
 
-**Missing skills are listed for things you know**
-The skill name in your profile may not match the terminology used in job descriptions. Add variants: `"TypeScript / JavaScript, 3yr, active"`.
+**A skill you know is showing as "missing"**
+The term in your profile may not match the phrasing used in job descriptions. Add variants: `"TypeScript / JavaScript, 3yr, active"`.
 
 **Concerns feel generic or unhelpful**
-Add more specific `scoring_notes` to guide the LLM on what you consider a real concern vs. a minor note.
+Add more specific `scoring_notes` to give the LLM clearer guidance on what counts as a real concern vs. a minor note.
