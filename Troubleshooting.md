@@ -103,7 +103,7 @@ This is expected for password fields — the value is stored, but it's never ech
 ### The web UI isn't loading
 
 1. Confirm `app.py` is running — open a terminal and run `python app.py`
-2. Check the port — the default is `http://localhost:5000`
+2. Check the port — the app serves on port 5000 by default
 3. If you're using the Windows service deployment, check the NSSM service status:
    ```powershell
    scripts\status.ps1

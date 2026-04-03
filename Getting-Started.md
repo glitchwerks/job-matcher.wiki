@@ -57,7 +57,7 @@ Copy-Item config\profile.example.json config\profile.json
 python app.py
 ```
 
-Then open **http://localhost:5000/settings** in your browser. The Settings page is where you configure everything — no manual JSON editing required for most setup.
+Then open the **Settings** page in your browser. This is where you configure everything — no manual JSON editing required for most setup.
 
 ---
 
@@ -111,7 +111,7 @@ Run complete: 120 fetched | 74 pre-filtered | 12 dupes skipped | 34 scored (0 fa
 
 ## 10. Review Your Feed
 
-Open **http://localhost:5000** to see your scored listings, sorted by score. Use the filters at the top to narrow by score range, remote-only, or job title.
+Open the web UI to see your scored listings, sorted by score. Use the filters at the top to narrow by score range, remote-only, or job title.
 
 ---
 
