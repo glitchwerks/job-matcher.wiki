@@ -26,7 +26,7 @@ The profile is stored in `config/profile.json`. The table below covers every fie
 
 ## Editing via the Profile Page (Recommended)
 
-The app has a built-in structured editor at **[http://localhost:5000/profile](http://localhost:5000/profile)** — accessible from the **profile** tab in the top navigation bar.
+The app has a built-in structured editor on the **Profile** page — accessible from the **profile** tab in the top navigation bar.
 
 The editor is organized into six sections:
 
@@ -41,7 +41,7 @@ The editor is organized into six sections:
 
 **How to use it:**
 
-1. Navigate to [http://localhost:5000/profile](http://localhost:5000/profile).
+1. Open the **Profile** page.
 2. Fill in or update the fields you want to change. For list fields (skills, anti-preferences, etc.), use the **+ Add** buttons to add rows and the **−** button to remove them.
 3. Click **Save Profile** at the bottom of the page.
 4. You'll see a confirmation notice at the top of the page when the save succeeds. Any validation errors (e.g. a non-numeric radius) are shown inline — the files are not touched until validation passes.
