@@ -106,14 +106,28 @@ Leave this empty (`[]`) if you don't have a strong preference.
 
 ---
 
-### `location_preference`
+### `location`
 
-A string describing where you're willing to work. Used to flag location concerns.
+A nested object that controls the geospatial pre-filter and injects a location hint into the LLM scoring prompt. All sub-fields are optional.
+
+| Sub-field | Type | Description |
+|---|---|---|
+| `center` | String | Geocodable string used as the filter origin, e.g. `"Miami, FL"`. Required for radius filtering. |
+| `radius_km` | Number | Hard-filter radius in km. Listings outside this radius are dropped before LLM scoring. |
+| `geocode_fallback` | `"pass"` or `"discard"` | What to do when a listing location cannot be geocoded. Defaults to `"pass"` (let it through). |
+| `notes` | String | Free-text injected into the LLM scoring prompt. Auto-generated from `center` + `radius_km` when absent. |
 
 **Example:**
 ```json
-"location_preference": "remote, or on-site / hybrid in Miami, FL"
+"location": {
+  "center": "Miami, FL",
+  "radius_km": 80,
+  "geocode_fallback": "pass",
+  "notes": "Open to remote or on-site / hybrid in South Florida"
+}
 ```
+
+> **Migrating from the old flat fields?** The fields `location_preference`, `location_center`, `location_radius_km`, and `location_geocode_fallback` are no longer read. Update your `config/profile.json` to use the nested `location` block shown above.
 
 ---
 

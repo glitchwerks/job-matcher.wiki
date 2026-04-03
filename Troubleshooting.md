@@ -68,17 +68,9 @@ If you're seeing the exact same listing appear twice, check if you have the same
 
 ### "403 Forbidden" when saving settings from another device on the network
 
-Job Matcher uses an Origin-based CSRF guard. Requests that arrive from a hostname other than `localhost` or `127.0.0.1` are rejected by default.
+Job Matcher uses an Origin-based CSRF guard. State-mutating requests (POST/PUT/PATCH/DELETE) are rejected unless the `Origin` or `Referer` header resolves to a private/LAN address (localhost, RFC 1918 ranges, link-local). Public IP origins are always blocked.
 
-To access the UI from another device (e.g. your phone on the same Wi-Fi), you need to add your machine's IP to the allowed origins. Edit `config/config.json` and add:
-
-```json
-"server": {
-  "allowed_origins": ["http://192.168.1.x:5000"]
-}
-```
-
-Replace `192.168.1.x` with your machine's actual local IP address.
+If you are accessing the UI from another device on your local network (e.g. your phone on the same Wi-Fi), the guard should allow it automatically — LAN addresses fall in the RFC 1918 private range (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`). If requests are still rejected, confirm the browser is sending an `Origin` header that matches your machine's LAN IP. There is no configurable allowlist — the guard is implemented at the IP-privacy level.
 
 ---
 
@@ -162,4 +154,4 @@ If none of the above resolves your issue:
 
 1. Run `python ingest.py` in a terminal and copy the full output
 2. Check `jobs.db` with a SQLite viewer — look at rows where `seen=0` (score failed) or `score` is null
-3. Open an issue at [github.com/cbeaulieu-gt/job-matcher/issues](https://github.com/cbeaulieu-gt/job-matcher/issues) with the ingest output and your `config/config.json` (with credentials removed)
+3. Open an issue at [github.com/cbeaulieu-gt/job-matcher-ui/issues](https://github.com/cbeaulieu-gt/job-matcher-ui/issues) with the ingest output and your `config/config.json` (with credentials removed)

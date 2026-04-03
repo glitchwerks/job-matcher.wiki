@@ -53,7 +53,7 @@ The LLM weights these factors positively:
 - **Recency** — `active` skills are weighted more than `dormant` ones
 - **Seniority match** — a "Senior Engineer" role for a `"Senior / Staff"` profile scores higher than a "Mid-level" one
 - **Industry match** — listing is in a `preferred_industries` domain
-- **Location match** — role is remote or matches your `location_preference`
+- **Location match** — role is remote or matches your `location.notes` / configured center
 
 ---
 

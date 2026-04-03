@@ -16,8 +16,8 @@ This guide walks you through installing Job Matcher, configuring it for the firs
 ## 1. Clone the Repository
 
 ```powershell
-git clone https://github.com/cbeaulieu-gt/job-matcher.git
-cd job-matcher
+git clone https://github.com/cbeaulieu-gt/job-matcher-ui.git
+cd job-matcher-ui
 ```
 
 ---
