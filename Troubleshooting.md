@@ -104,9 +104,10 @@ This is expected for password fields — the value is stored, but it's never ech
 
 1. Confirm `app.py` is running — open a terminal and run `python app.py`
 2. Check the port — the app serves on port 5000 by default
-3. If you're using the Windows service deployment, check the NSSM service status:
-   ```powershell
-   scripts\status.ps1
+3. If you're using Docker, check container status:
+   ```bash
+   docker compose -p job-matcher-pr-prod ps
+   docker compose -p job-matcher-pr-prod logs web
    ```
 
 ---
@@ -133,18 +134,20 @@ See [[LLM Provider Setup]] for the full current list.
 
 ---
 
-## Scheduled Ingest Issues (Windows Task Scheduler)
+## Scheduled Ingest Issues (Docker)
 
-### The Task Scheduler job runs but nothing is fetched
+### The scheduled ingest doesn't seem to run
 
 Common causes:
-- The task's working directory is wrong — it must point to the `job-matcher` folder
-- The Python path in the task action points to a different virtual environment
-- Environment variables (`ANTHROPIC_API_KEY`, etc.) aren't available to the scheduled task
+- The Ofelia scheduler container isn't running — check with `docker compose -p job-matcher-pr-prod ps` and confirm the `scheduler` service is `Up`
+- Docker socket permissions — Ofelia needs read access to `/var/run/docker.sock`. Check the scheduler logs: `docker compose -p job-matcher-pr-prod logs scheduler`
+- The web container restarted — Ofelia re-discovers containers on the next poll cycle, so a brief gap after restart is normal
 
-To verify, run the task manually from Task Scheduler and check the last run result code. A code of `0x1` usually means the Python script exited with an error — run the same command in a terminal to see the output.
+To trigger ingest manually and verify it works:
 
-See the Task Scheduler setup in [[Getting Started]] for the correct configuration.
+```bash
+docker compose -p job-matcher-pr-prod exec web python ingest.py --hours 25
+```
 
 ---
 
@@ -153,5 +156,5 @@ See the Task Scheduler setup in [[Getting Started]] for the correct configuratio
 If none of the above resolves your issue:
 
 1. Run `python ingest.py` in a terminal and copy the full output
-2. Check `jobs.db` with a SQLite viewer — look at rows where `seen=0` (score failed) or `score` is null
-3. Open an issue at [github.com/cbeaulieu-gt/job-matcher-ui/issues](https://github.com/cbeaulieu-gt/job-matcher-ui/issues) with the ingest output and your `config/config.json` (with credentials removed)
+2. Check the database — connect to PostgreSQL (`docker compose -p job-matcher-pr-prod exec db psql -U $POSTGRES_USER jobmatcher_prod`) and look at rows where `seen=0` (score failed) or `score` is null
+3. Open an issue at [github.com/cbeaulieu-gt/job-matcher-pr/issues](https://github.com/cbeaulieu-gt/job-matcher-pr/issues) with the ingest output and your `config/config.json` (with credentials removed)

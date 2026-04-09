@@ -13,11 +13,45 @@ This guide walks you through installing Job Matcher, configuring it for the firs
 
 ---
 
+## Quick Start (Docker — Recommended)
+
+**Prerequisites:** [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/)
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/cbeaulieu-gt/job-matcher-pr.git
+   cd job-matcher-pr
+   ```
+2. Copy the environment file and edit your credentials:
+   ```bash
+   cp .env.prod.example .env.prod
+   ```
+3. Copy the config files:
+   ```bash
+   cp config/config.example.json config/config.json
+   cp config/providers.example.json config/providers.json
+   cp config/profile.example.json config/profile.json
+   ```
+4. Start the stack:
+   ```bash
+   docker compose -p job-matcher-pr-prod -f docker-compose.prod.yml up -d
+   ```
+5. Open [http://localhost:5001](http://localhost:5001) in your browser.
+6. Go to the **Settings** page to configure your LLM keys and enable job sources.
+
+> For local development without Docker, continue to the next section.
+
+---
+
+## Local Development (without Docker)
+
+> If you're running via Docker, skip to [Running Ingest on a Schedule](#running-ingest-on-a-schedule) below.
+
 ## 1. Clone the Repository
 
 ```powershell
-git clone https://github.com/cbeaulieu-gt/job-matcher-ui.git
-cd job-matcher-ui
+git clone https://github.com/cbeaulieu-gt/job-matcher-pr.git
+cd job-matcher-pr
 ```
 
 ---
@@ -115,25 +149,38 @@ Open the web UI to see your scored listings, sorted by score. Use the filters at
 
 ---
 
-## Running Ingest on a Schedule (Windows)
+## Running Ingest on a Schedule
 
-To automate daily ingestion via Task Scheduler:
+### Docker (built-in)
+
+The Docker Compose stack includes an [Ofelia](https://github.com/mcuadros/ofelia) scheduler container that runs ingest automatically once per day. No extra configuration is needed — the schedule is defined in `docker-compose.prod.yml` via container labels:
+
+```yaml
+ofelia.job-exec.daily-ingest-prod.schedule: "@daily"
+ofelia.job-exec.daily-ingest-prod.command: "python ingest.py --hours 25"
+```
+
+To run ingest manually inside the container:
+
+```bash
+docker compose -p job-matcher-pr-prod exec web python ingest.py
+```
+
+To check scheduler status:
+
+```bash
+docker compose -p job-matcher-pr-prod logs scheduler
+```
+
+### Local development
+
+If running without Docker, trigger ingest manually:
 
 ```powershell
-$action = New-ScheduledTaskAction `
-    -Execute "C:\path\to\job-matcher\.venv\Scripts\python.exe" `
-    -Argument "ingest.py --hours 25" `
-    -WorkingDirectory "C:\path\to\job-matcher"
-
-$trigger = New-ScheduledTaskTrigger -Daily -At 7am
-
-Register-ScheduledTask -TaskName "JobMatcherIngest" `
-    -Action $action -Trigger $trigger -RunLevel Highest -Force
+python ingest.py --hours 25
 ```
 
 The `--hours 25` flag tells the client-side date filter to discard listings older than 25 hours, so each daily run only processes genuinely new listings.
-
-For a fully automated Windows service deployment, see the scripts in `scripts/` — run `scripts/setup.ps1` as Administrator for a one-step setup.
 
 ---
 
