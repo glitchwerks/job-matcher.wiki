@@ -21,4 +21,5 @@ New here? Start with the setup guide:
 | [[Understanding Scores]] | What the 0–10 score means and how to read a listing card |
 | [[LLM Provider Setup]] | Anthropic, OpenAI, and Gemini — keys, models, and cost comparison |
 | [[Job Sources]] | Every supported job board — coverage, filters, result volumes, and how to build your own |
+| [[Plugin Development]] | How to add a new job source plugin — template, schema, testing |
 | [[Troubleshooting]] | Common problems and how to fix them |
