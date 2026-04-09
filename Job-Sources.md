@@ -10,6 +10,8 @@ When an ingest run executes, every **enabled** source is queried independently. 
 
 Sources that require credentials (e.g. an API key) must be configured in **Settings → Job Sources** before they can be enabled. Sources with no required credentials are ready to enable immediately.
 
+> **Note:** Sources that require no credentials (Arbeitnow, Himalayas, Jobicy, RemoteOK, Remotive, The Muse) are auto-enabled by default — they'll run on your next ingest even if you haven't touched the Settings page. You can disable any source from **Settings → Job Sources** if you don't want it.
+
 ---
 
 ## Source Reference
@@ -94,6 +96,23 @@ Sources that require credentials (e.g. an API key) must be configured in **Setti
 
 ---
 
+### JSearch (RapidAPI)
+
+| | |
+|---|---|
+| **Focus** | Aggregator powered by Google for Jobs — broad coverage across industries and geographies |
+| **Credentials required** | Yes — RapidAPI key (free tier: 200 requests/month) |
+| **Keywords** | ✅ Configurable — defaults to `"software engineer"` |
+| **Location** | ✅ Configurable — supports city/state/country and radius |
+| **Date filter** | ✅ API-level — `date_posted` parameter filters by recency |
+| **Remote filter** | ✅ API-level — `remote_jobs_only` parameter |
+| **Max results/run** | Up to `results_per_page × max_pages` (default: 10 × 5 = **50**) |
+| **API docs** | [rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch) |
+
+**When to enable:** Best source for Google for Jobs coverage. Returns full job descriptions directly (no scraping needed), which means faster ingest and more reliable description text. The free tier (200 requests/month) is sufficient for daily runs. Good complement to Adzuna — JSearch often surfaces listings from company career pages that don't appear on traditional job boards.
+
+---
+
 ### RemoteOK
 
 | | |
@@ -165,6 +184,7 @@ Sources that require credentials (e.g. an API key) must be configured in **Setti
 | Adzuna | Required | ✅ | ✅ | ✅ API-level | ~250 |
 | Arbeitnow | None | ❌ | ❌ | Client-side | Unlimited |
 | Himalayas | None | ❌ | ❌ | Client-side | Unlimited |
+| JSearch | Required | ✅ | ✅ | ✅ API-level | ~50 |
 | Jobicy | None | ✅ | ✅ | Client-side | 100 |
 | Jooble | Required | ✅ | ✅ | Client-side | ~100 |
 | RemoteOK | None | ❌ | ❌ | Client-side | Unlimited |
@@ -180,3 +200,14 @@ Sources that require credentials (e.g. an API key) must be configured in **Setti
 - **Date filter is aggressive** — if `max_days_old` is set low (e.g. 3 days), most client-side-filtered sources will discard the majority of what they fetch.
 - **Source is disabled** — only enabled sources run during ingest.
 - **Pre-filter is too strict** — the title include/exclude lists in `config.json` can discard relevant listings before they reach the LLM.
+
+---
+
+## Creating Your Own Source
+
+Job Matcher uses a plugin system for job sources. If you want to add a new job board API, see the plugin development guide:
+
+- **Step-by-step guide:** [`docs/PLUGIN_DEVELOPMENT.md`](https://github.com/cbeaulieu-gt/job-matcher-pr/blob/main/docs/PLUGIN_DEVELOPMENT.md)
+- **Starter template:** [`plugins/sources/_template/`](https://github.com/cbeaulieu-gt/job-matcher-pr/tree/main/plugins/sources/_template)
+
+Each plugin is a self-contained folder under `plugins/sources/` with a `source.json` (metadata and credential schema) and `plugin.py` (implementation of the `JobSource` protocol). Drop in a new folder, restart the app, and the source appears in Settings automatically.

@@ -105,9 +105,13 @@ Click **Save**, then click **Validate Keys** to confirm the key works.
 
 ## 7. Enable Job Sources
 
-Go to **Settings → Job Sources**. Several sources (Arbeitnow, Himalayas, RemoteOK, Remotive, The Muse) require no credentials and can be enabled immediately with the toggle.
+Go to **Settings → Job Sources**. Several sources require no credentials and are auto-enabled by default — they'll run on your next ingest without any configuration:
 
-Sources that require credentials (Adzuna, Jooble, USAJobs) show a credential form — fill in the API key and click **Save** before enabling the toggle.
+- **Auto-enabled (no credentials):** Arbeitnow, Himalayas, Jobicy, RemoteOK, Remotive, The Muse
+
+Sources that require credentials show a form in the Settings page — fill in the API key and click **Save** before enabling:
+
+- **Credentials required:** Adzuna (App ID + App Key), JSearch (RapidAPI Key), Jooble (API Key), USAJobs (API Key + Email)
 
 See [[Job Sources]] for a full breakdown of what each source returns and when to enable it.
 
