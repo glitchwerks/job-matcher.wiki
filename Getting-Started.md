@@ -34,12 +34,23 @@ This guide walks you through installing Job Matcher, configuring it for the firs
    ```
 4. Start the stack:
    ```bash
-   docker compose -p job-matcher-pr-prod -f docker-compose.prod.yml up -d
+   docker compose -p job-matcher-pr-prod --env-file .env.prod -f docker-compose.prod.yml up -d --build
    ```
+   The `--build` flag is needed on first run if you don't have GHCR pull access; later runs can drop it.
 5. Open [http://localhost:5001](http://localhost:5001) in your browser.
 6. Go to the **Settings** page to configure your LLM keys and enable job sources.
 
 > For local development without Docker, continue to the next section.
+
+### Remote Deployment (Linux VM)
+
+For deploying to a remote Linux server, use `scripts/deploy-remote-linux.sh`. The script:
+
+- Pushes compose files, scripts, config examples, and your live `.env.prod` / `.env.dev` to `/opt/job-matcher-pr/` on the remote
+- chmod 600s the env files after install
+- Pulls the latest image from GHCR and force-recreates containers
+
+See `scripts/deploy-remote-linux.sh --help` for options. See [[Troubleshooting]] → Deployment Issues if the deploy fails.
 
 ---
 

@@ -151,6 +151,59 @@ docker compose -p job-matcher-pr-prod exec web python ingest.py --hours 25
 
 ---
 
+## Deployment Issues
+
+### "Password authentication failed" after deploy
+
+If containers crash-loop with psycopg2 auth errors but `PGPASSWORD=... psql ...` works from inside the db container, the likely cause is **URL-unsafe characters in `POSTGRES_PASSWORD`** breaking the `DATABASE_URL` URI.
+
+The `web` container builds `postgresql://user:password@db:5432/...` from env vars. Characters like `!`, `@`, `?`, `/`, `#`, `:`, and `%` have special meaning in URIs and can silently corrupt the parsed password even when the raw string looks correct in `docker compose config` output.
+
+**Fix:**
+
+1. Choose a password using only URL-safe characters (alphanumerics plus `-` `_` `.` `~`), OR URL-encode the special characters.
+2. Update the password in Postgres:
+   ```bash
+   docker compose -p job-matcher-pr-prod --env-file .env.prod -f docker-compose.prod.yml \
+     exec db psql -U "$POSTGRES_USER" -d postgres \
+     -c "ALTER USER <user> WITH PASSWORD '<new-url-safe-password>';"
+   ```
+3. Update `.env.prod` with the new `POSTGRES_PASSWORD`.
+4. Force-recreate the web stack:
+   ```bash
+   docker compose -p job-matcher-pr-prod --env-file .env.prod -f docker-compose.prod.yml \
+     up -d --force-recreate web scheduler
+   ```
+
+Note: `POSTGRES_PASSWORD` is only read by the postgres image on **first initialization** of the data volume. Changing the env-file value alone won't update an existing database — you must `ALTER USER` as shown above.
+
+---
+
+### `docker compose ps` returns an empty table
+
+If running `docker compose ps` against a deployed stack returns nothing, you likely forgot the `--env-file` or `-f` flags. Compose silently returns empty results instead of erroring when required variables can't resolve.
+
+Always include both flags with absolute paths (or run from the directory containing the compose file):
+
+```bash
+cd /opt/job-matcher-pr
+docker compose -p job-matcher-pr-prod --env-file .env.prod -f docker-compose.prod.yml ps
+```
+
+---
+
+### `deploy-prod` GitHub Action fails at preflight
+
+The `deploy-prod` job runs a preflight `docker compose config` plus a `grep changeme_` check against the live `/opt/job-matcher-pr/.env.prod` on the server. It fails the workflow if:
+
+- The live `.env.prod` is missing a field required by the updated `.env.prod.example` (schema drift)
+- Any `changeme_*` placeholders remain unedited
+- Compose interpolation can't resolve a variable
+
+**Fix:** on your workstation, run `scripts/deploy-remote-linux.sh` to sync the live env file schema to match `.env.prod.example`, then re-run the failed workflow. The script will prompt before overwriting the live file.
+
+---
+
 ## Getting More Help
 
 If none of the above resolves your issue:
