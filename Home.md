@@ -9,7 +9,7 @@ Job Matcher fetches listings from multiple job board APIs, scores each one again
 - **Real-time ingest log stream** — the web UI now tails ingest output live via Server-Sent Events, so you can watch the pipeline work without `docker logs`.
 - **Deployment hardening** — `scripts/deploy-remote-linux.sh` is more robust for remote-VM updates, and the `deploy-prod` GHA now preflights the live `.env.prod` to catch schema drift before a broken deploy.
 
-See the [v1.2.0 release notes](https://github.com/cbeaulieu-gt/job-matcher-pr/releases/tag/v1.2.0) for the full change list.
+See the [v1.2.0 release notes](https://github.com/cbeaulieu-gt/job-matcher/releases/tag/v1.2.0) for the full change list.
 
 ---
 

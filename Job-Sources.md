@@ -207,7 +207,7 @@ Sources that require credentials (e.g. an API key) must be configured in **Setti
 
 Job Matcher uses a plugin system for job sources. If you want to add a new job board API, see the plugin development guide:
 
-- **Step-by-step guide:** [`docs/PLUGIN_DEVELOPMENT.md`](https://github.com/cbeaulieu-gt/job-matcher-pr/blob/main/docs/PLUGIN_DEVELOPMENT.md)
-- **Starter template:** [`plugins/sources/_template/`](https://github.com/cbeaulieu-gt/job-matcher-pr/tree/main/plugins/sources/_template)
+- **Step-by-step guide:** [`docs/PLUGIN_DEVELOPMENT.md`](https://github.com/cbeaulieu-gt/job-matcher/blob/main/docs/PLUGIN_DEVELOPMENT.md)
+- **Starter template:** [`plugins/sources/_template/`](https://github.com/cbeaulieu-gt/job-matcher/tree/main/plugins/sources/_template)
 
 Each plugin is a self-contained folder under `plugins/sources/` with a `source.json` (metadata and credential schema) and `plugin.py` (implementation of the `JobSource` protocol). Drop in a new folder, restart the app, and the source appears in Settings automatically.

@@ -287,6 +287,6 @@ See `tests/test_job_sources_jobicy.py` in the main repo for a worked example.
 
 ## Further Reading
 
-- **In-repo guide:** [`docs/PLUGIN_DEVELOPMENT.md`](https://github.com/cbeaulieu-gt/job-matcher-pr/blob/main/docs/PLUGIN_DEVELOPMENT.md) — the canonical developer reference with full API docs and additional examples
-- **Starter template:** [`plugins/sources/_template/`](https://github.com/cbeaulieu-gt/job-matcher-pr/tree/main/plugins/sources/_template) — copy this folder to begin a new plugin
+- **In-repo guide:** [`docs/PLUGIN_DEVELOPMENT.md`](https://github.com/cbeaulieu-gt/job-matcher/blob/main/docs/PLUGIN_DEVELOPMENT.md) — the canonical developer reference with full API docs and additional examples
+- **Starter template:** [`plugins/sources/_template/`](https://github.com/cbeaulieu-gt/job-matcher/tree/main/plugins/sources/_template) — copy this folder to begin a new plugin
 - **[[Job Sources]]** — coverage, filters, and result volumes for every built-in source

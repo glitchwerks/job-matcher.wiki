@@ -210,4 +210,4 @@ If none of the above resolves your issue:
 
 1. Run `python ingest.py` in a terminal and copy the full output
 2. Check the database — connect to PostgreSQL (`docker compose -p job-matcher-pr-prod exec db psql -U $POSTGRES_USER jobmatcher_prod`) and look at rows where `seen=0` (score failed) or `score` is null
-3. Open an issue at [github.com/cbeaulieu-gt/job-matcher-pr/issues](https://github.com/cbeaulieu-gt/job-matcher-pr/issues) with the ingest output and your `config/config.json` (with credentials removed)
+3. Open an issue at [github.com/cbeaulieu-gt/job-matcher/issues](https://github.com/cbeaulieu-gt/job-matcher/issues) with the ingest output and your `config/config.json` (with credentials removed)

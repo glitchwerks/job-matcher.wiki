@@ -19,7 +19,7 @@ This guide walks you through installing Job Matcher, configuring it for the firs
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/cbeaulieu-gt/job-matcher-pr.git
+   git clone https://github.com/cbeaulieu-gt/job-matcher.git
    cd job-matcher-pr
    ```
 2. Copy the environment file and edit your credentials:
@@ -61,7 +61,7 @@ See `scripts/deploy-remote-linux.sh --help` for options. See [[Troubleshooting]]
 ## 1. Clone the Repository
 
 ```powershell
-git clone https://github.com/cbeaulieu-gt/job-matcher-pr.git
+git clone https://github.com/cbeaulieu-gt/job-matcher.git
 cd job-matcher-pr
 ```
 
