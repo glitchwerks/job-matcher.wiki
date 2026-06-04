@@ -32,7 +32,9 @@ At startup, `job_sources/loader.py` scans `plugins/sources/`, validates each sub
 3. **Implement the three required methods** in `plugin.py`:
    - `fetch_page(page)` — fetch one page of raw listings from the source API
    - `total_pages()` — return the total number of pages available
-   - `normalise(raw)` — convert one raw listing dict to the canonical schema
+   - `_normalise(raw)` — convert one raw listing dict to the canonical schema
+
+   See the [Canonical Listing Schema](#canonical-listing-schema) section for the required and optional keys `_normalise()` should return. The public `normalise()` method is provided by the base class; it calls `_normalise()` and then fills in defaults for any optional keys you omit.
 
 4. **Fill in `source.json`** with your source's metadata. Use `"fields": []` for a public API with no credentials. Add field objects for each credential required — see the [`source.json` Reference](#sourcejson-reference) below.
 
@@ -71,7 +73,11 @@ Each object in the `fields` array describes one credential input shown in the Se
 
 ## Canonical Listing Schema
 
-`normalise()` must return a dict containing **all** of the following keys. Use `None` for fields the source does not provide — never omit a key.
+`_normalise()` returns a dict of canonical keys. The base class `normalise()` wrapper applies defaults for any optional keys you omit, so you only need to include the keys your source actually has data for.
+
+### Required keys
+
+Always return these six keys with a meaningful value:
 
 | Key | Type | Description |
 |---|---|---|
@@ -80,16 +86,23 @@ Each object in the `fields` array describes one credential input shown in the Se
 | `title` | `str` | Job title. |
 | `company` | `str` | Employer name. |
 | `location` | `str` | Location string as returned by the source. |
-| `salary_min` | `float` or `None` | Lower salary bound in local currency. |
-| `salary_max` | `float` or `None` | Upper salary bound in local currency. |
-| `salary_period` | `str` or `None` | Pay period: `"annual"`, `"daily"`, `"hourly"`, or `None`. |
-| `contract_type` | `str` or `None` | e.g. `"permanent"`, `"contract"`, or `None`. |
-| `contract_time` | `str` or `None` | e.g. `"full_time"`, `"part_time"`, or `None`. |
-| `description` | `str` or `None` | Short snippet or `None`. The pipeline scrapes the full job description later unless `skip_scrape` is `True`. |
 | `redirect_url` | `str` | URL linking to the full job listing. |
-| `created_at` | `str` or `None` | ISO 8601 string, e.g. `"2026-01-02T12:34:56Z"`. |
 
-`skip_scrape` is an optional boolean key. Set it to `True` when the source's listing URL is known to block scrapers (returns 403, requires login, etc.). The pipeline will use the API description directly instead of attempting a scrape.
+### Optional keys
+
+Include these only when your source has data for them. Any key you omit is automatically defaulted by `_apply_defaults()` before the listing reaches the ingestion pipeline — bracket access in `ingest.py` is always safe.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `salary_min` | `float` or `None` | `None` | Lower salary bound in local currency. |
+| `salary_max` | `float` or `None` | `None` | Upper salary bound in local currency. |
+| `salary_period` | `str` or `None` | `None` | Pay period: `"annual"`, `"daily"`, `"hourly"`, or `None`. |
+| `contract_type` | `str` or `None` | `None` | e.g. `"permanent"`, `"contract"`, or `None`. |
+| `contract_time` | `str` or `None` | `None` | e.g. `"full_time"`, `"part_time"`, or `None`. |
+| `description` | `str` or `None` | `None` | Short snippet or `None`. The pipeline scrapes the full job description later unless `skip_scrape` is `True`. |
+| `created_at` | `str` or `None` | `None` | ISO 8601 string, e.g. `"2026-01-02T12:34:56Z"`. |
+| `skip_scrape` | `bool` | `False` | Set `True` when the source URL is known to block scrapers (e.g. returns 403). The pipeline uses the API description directly. |
+| `description_is_full` | `bool` | `False` | Set `True` alongside `skip_scrape` when the API provides complete job descriptions (not just snippets). Listings with this flag and descriptions >= 100 chars are classified as `"full"` in the main feed instead of `"snippet"`. |
 
 ---
 
@@ -232,10 +245,10 @@ def total_pages(self) -> int:
     return 1
 ```
 
-**`normalise` maps structured salary fields directly** rather than parsing a free-text string. When the source provides clean numeric min/max fields, use them directly and set `salary_period` explicitly:
+**`_normalise` maps structured salary fields directly** rather than parsing a free-text string. When the source provides clean numeric min/max fields, use them directly and set `salary_period` explicitly. Optional keys with no data for this source (`contract_type`) are simply omitted — the base class fills in `None` automatically:
 
 ```python
-def normalise(self, raw: dict) -> dict:
+def _normalise(self, raw: dict) -> dict:
     salary_min_raw = raw.get("annualSalaryMin")
     salary_max_raw = raw.get("annualSalaryMax")
     salary_period = "annual" if (salary_min_raw or salary_max_raw) else None
@@ -249,7 +262,6 @@ def normalise(self, raw: dict) -> dict:
         "salary_min": float(salary_min_raw) if salary_min_raw else None,
         "salary_max": float(salary_max_raw) if salary_max_raw else None,
         "salary_period": salary_period,
-        "contract_type": None,
         "contract_time": raw.get("jobType", "") or "",
         "description": strip_html(raw.get("jobDescription", "") or ""),
         "redirect_url": raw.get("url", "") or "",
@@ -257,7 +269,7 @@ def normalise(self, raw: dict) -> dict:
     }
 ```
 
-`strip_html` is used on the description because Jobicy returns HTML markup in that field. The source does not provide `contract_type`, so it is set to `None` explicitly rather than being omitted.
+`strip_html` is used on the description because Jobicy returns HTML markup in that field.
 
 ---
 
@@ -277,7 +289,7 @@ This checks that all required top-level keys are present, that `source_key` matc
 
 Write a unit test file at `tests/test_job_sources_<source_key>.py`. Use `unittest.mock.patch` to avoid real network calls. At minimum, cover:
 
-- **`normalise()`** — pass a representative raw dict and assert that all canonical keys are present with the correct types.
+- **`normalise()`** — pass a representative raw dict and assert that all canonical keys are present with the correct types (call the public `normalise()` wrapper, which exercises `_normalise()` plus default-filling).
 - **`fetch_page()` error handling** — mock a network exception and a non-200 response; assert both return `[]`.
 - **`total_pages()`** — mock the API response and assert the correct page count is returned.
 
@@ -287,6 +299,6 @@ See `tests/test_job_sources_jobicy.py` in the main repo for a worked example.
 
 ## Further Reading
 
-- **In-repo guide:** [`docs/PLUGIN_DEVELOPMENT.md`](https://github.com/cbeaulieu-gt/job-matcher/blob/main/docs/PLUGIN_DEVELOPMENT.md) — the canonical developer reference with full API docs and additional examples
-- **Starter template:** [`plugins/sources/_template/`](https://github.com/cbeaulieu-gt/job-matcher/tree/main/plugins/sources/_template) — copy this folder to begin a new plugin
+- **In-repo guide:** [`docs/PLUGIN_DEVELOPMENT.md`](https://github.com/glitchwerks/job-matcher/blob/main/docs/PLUGIN_DEVELOPMENT.md) — the canonical developer reference with full API docs and additional examples
+- **Starter template:** [`plugins/sources/_template/`](https://github.com/glitchwerks/job-matcher/tree/main/plugins/sources/_template) — copy this folder to begin a new plugin
 - **[[Job Sources]]** — coverage, filters, and result volumes for every built-in source
